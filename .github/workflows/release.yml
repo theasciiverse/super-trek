@@ -2,7 +2,7 @@
 # named <id>-<target>.tar.gz (Linux, macOS) or .zip (Windows), plus a
 # SHA256SUMS file, attached to a GitHub release (hub/catalog/SCHEMA.md,
 # release.source = "github"). Runs on a pushed tag, or by hand for an
-# existing tag.
+# existing tag. Windows builds natively on x64 and ARM64 runners (MSVC).
 
 name: release
 
@@ -34,6 +34,7 @@ jobs:
           - { target: aarch64-apple-darwin, os: macos-15, kind: native }
           - { target: x86_64-apple-darwin, os: macos-15, kind: native }
           - { target: x86_64-pc-windows-msvc, os: windows-2022, kind: native }
+          - { target: aarch64-pc-windows-msvc, os: windows-11-arm, kind: native }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -41,7 +42,15 @@ jobs:
           ref: ${{ env.TAG }}
 
       - name: Rust target
-        run: rustup toolchain install 1.93.1 --profile minimal && rustup default 1.93.1 && rustup target add ${{ matrix.target }}
+        shell: bash
+        run: |
+          # the Windows ARM64 image may come without Rust
+          if ! command -v rustup >/dev/null; then
+            curl -fsSL -o "$RUNNER_TEMP/rustup-init.exe" "https://static.rust-lang.org/rustup/dist/${{ matrix.target }}/rustup-init.exe"
+            "$RUNNER_TEMP/rustup-init.exe" -y --default-toolchain none --profile minimal
+            echo "$USERPROFILE/.cargo/bin" >> "$GITHUB_PATH"; export PATH="$USERPROFILE/.cargo/bin:$PATH"
+          fi
+          rustup toolchain install 1.93.1 --profile minimal && rustup default 1.93.1 && rustup target add ${{ matrix.target }}
 
       - name: musl tools
         if: matrix.kind == 'musl'

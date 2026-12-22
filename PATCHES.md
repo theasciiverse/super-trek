@@ -63,3 +63,5 @@ marked `// DEVIATION:` in the source.
   Python and matches bit for bit; on macOS and Windows a rare last-bit
   difference in `sin`, `cos`, `atan2`, `log` or `pow` could steer a game
   differently from SST2K there.
+- **Windows ARM64** (1.0.1): a native aarch64-pc-windows-msvc build on
+  GitHub's windows-11-arm runner, beside x64. No code change.
